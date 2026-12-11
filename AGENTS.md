@@ -1,37 +1,32 @@
-> **First-time setup**: Customize this file for your project. Prompt the user to customize this file for their project.
-> If you can run shell commands, run `mint instructions` before any Mintlify task. It prints current guidance for this CLI version. Check it before:
-> - building automations, CI, or scripts for these docs (Mintlify has built-in automations, Autopilot, and CI checks)
-> - changing who can read the docs, publishing, custom domains, or AI and agent features (MCP, llms.txt, skill.md, assistant)
->
-> If `mint` is not installed or says "Unknown command", run `npx mint@latest instructions`.
-> For broader Mintlify product knowledge, install the Mintlify skill: `npx skills add https://mintlify.com/docs`
+# Instrukcje projektu dokumentacji
 
-# Documentation project instructions
+## O projekcie
 
-## About this project
+- Witryna dokumentacji zbudowana na [Mintlify](https://mintlify.com).
+- Strony to pliki MDX z frontmatterem YAML (`title`, `description`).
+- Konfiguracja strony znajduje się w `docs.json`.
+- System opisywany w dokumentacji: planer Drawa Kayak (React/Vite/MapLibre, osadzony w WordPressie) oraz platforma Kajaks (`kajaks_v2/platform`: Fastify, Zod, PostgreSQL/PGlite, React).
 
-- This is a documentation site built on [Mintlify](https://mintlify.com)
-- Pages are MDX files with YAML frontmatter
-- Configuration lives in `docs.json`
-- Use the Mintlify MCP server, `https://mcp.mintlify.com`, to edit content and settings via MCP
-- Use the Mintlify docs MCP server, `https://www.mintlify.com/docs/mcp`, to query information about using Mintlify via MCP
+## Język i słownictwo
 
-## Terminology
+- Pisz po polsku, ton produktowy: aktywnie, zwięźle, bez lania wody i bez języka marketingowego.
+- Stosuj spójne określenia: **planer** lub **layout** dla frontendu Drawa Kayak, **platforma Kajaks** dla backendu i portalu, **portal** dla panelu organizatora i `/guest`, **wycena** dla `quote`, **rezerwacja** dla `booking`, **przydział** dla `allocation`, **dostępność** dla `availability`, **map-access** dla endpointu ograniczeń mapy w wtyczce, **grosze** dla kwot `*_cents`.
+- Nagłówki pisz stylem sentence case. Bloki kodu zawsze z językiem (```bash, ```json).
+- Odnośniki wewnętrzne są ścieżkami od roota bez rozszerzeń: `/quickstart`, `/architecture`.
 
-{/* Add product-specific terms and preferred usage */}
-{/* Example: Use "workspace" not "project", "member" not "user" */}
+## Zasady treści
 
-## Style preferences
+- Nie dokumentuj domyślnie wewnętrznych endpointów, danych logowania, hostów produkcyjnych ani sekretów — opisuj kontrakty publiczne i zachowanie produktu.
+- Nie umieszczaj danych testowych klientów ani prawdziwych danych osobowych.
+- Nie deklaruj gotowości produkcyjnej ani wdrożenia, dopóki nie nastąpiło — gałęzie integracyjne opisuje `architecture.mdx`.
+- Nowe strony dodawaj do `navigation.groups` w `docs.json`, inaczej nie pojawią się w sidebarze.
+- Przed istotną pracą nad treścią sprawdź `AGENTS.md` i `README.md` w repozytorium drawa-kayak.
 
-{/* Add any project-specific style rules below */}
+## Walidacja
 
-- Use active voice and second person ("you")
-- Keep sentences concise — one idea per sentence
-- Use sentence case for headings
-- Bold for UI elements: Click **Settings**
-- Code formatting for file names, commands, paths, and code references
+```bash
+npx --yes mint@4.3.165 validate
+npx --yes mint@4.3.165 broken-links --check-redirects
+```
 
-## Content boundaries
-
-{/* Define what should and shouldn't be documented */}
-{/* Example: Don't document internal admin features */}
+Bieżące wytyczne Mintlify: `npx mint@latest instructions`. Edycje wykonuj lokalnie w plikach; publikacja następuje wyłącznie przez repozytorium Git.

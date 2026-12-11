@@ -1,0 +1,83 @@
+---
+title: "Architektura"
+description: "Przepływ rezerwacji, reguły gałęzi integracyjnych i planowane prace przed produkcją."
+keywords: ["Kajaks", "rezerwacje", "dostępność", "architektura"]
+---
+
+<Warning>
+  Ten dokument opisuje zachowanie gałęzi `feat/kajaks-typescript-booking` i `feat/typescript-organizer-platform`. To nie jest dokumentacja wdrożenia produkcyjnego — gałęzie nie deklarują gotowości do wdrożenia.
+</Warning>
+
+## Topologia
+
+<AccordionGroup>
+
+<Accordion title="Planer Drawa Kayak">
+
+Czyta publiczny katalog i dostępność z API. Klienta przekierowuje do formularza `/guest`.
+
+</Accordion>
+
+<Accordion title="Portal klienta i panel organizatora">
+
+Formularz gościa wysyła wycenę i rezerwację do API. Panel organizatora korzysta z sesji i ochrony CSRF.
+
+</Accordion>
+
+<Accordion title="API i baza danych">
+
+Fastify sprawdza uprawnienia, stosuje reguły dostępności i zapisuje rezerwacje w PostgreSQL.
+
+</Accordion>
+
+</AccordionGroup>
+
+Planer czyta publiczny katalog i dostępność, a rezerwację składa na portalu Kajaks. Panel organizatora i formularz gościa to jeden frontend pod jednym originem. Backend to pojedynczy proces Fastify z modułami domenowymi; w demo działa na osadzonej bazie PGlite, a produkcja wymaga PostgreSQL.
+
+## Zachowanie na gałęziach integracyjnych
+
+### Wycena nie jest blokadą
+
+`POST /api/v1/public/quotes` sprawdza trasę, terminy i dostępność oraz zapisuje ceny i daty usług na 15 minut. Wycena **nie rezerwuje sprzętu**. Dopiero `POST /api/v1/public/bookings` z `quoteId`, danymi klienta i nagłówkiem `Idempotency-Key` tworzy rezerwację i zajmuje zasoby.
+
+### Zapis jest transakcją
+
+Serwer blokuje wycenę i dzienne rekordy dostępności w ustalonej kolejności, ponownie sprawdza limity i w jednej transakcji tworzy rezerwację, zwiększa zajętość, zapisuje przydziały i audyt oraz zużywa wycenę. Błąd wycofuje całość. Ponowienie żądania z tym samym kluczem idempotencji zwraca poprzedni wynik; ten sam klucz z inną treścią daje konflikt.
+
+### Jednostki i dni
+
+| Rodzaj zasobu | Okres zajęcia |
+|---|---|
+| Sprzęt (kajaki, canoe) | Wszystkie dni od startu do końca **włącznie** |
+| Domek, pole namiotowe | Noce od przyjazdu; dzień wyjazdu jest wyłączony |
+| Transport, posiłki | Pojedyncza `serviceDate`, domyślnie dzień startu |
+
+Dla sprzętu liczba miejsc jest kontrolowana; liczba domków, kursów i porcji nie dobiera się automatycznie z liczby uczestników.
+
+### Pieniądze w groszach
+
+Kwoty są przechowywane jako integer w groszach (PLN). Rezerwacja zapisuje **migawkę wyceny**: linie, nazwy i ceny z momentu potwierdzenia — późniejsza zmiana cennika ich nie przepisuje. `payments` to osobna ewidencja wpłat; saldo wynika z `total − suma wpłat`, a nie z edytowalnej flagi.
+
+### Brak obiegu pieniężnego
+
+System **nie pobiera opłat** i **nie wysyła przelewów**. Nie ma integracji płatności, zwrotów ani e-maili. Rezerwacja nie jest fakturą, a numer `KJ-…` nie jest numerem dokumentu sprzedaży.
+
+## Prace oczekujące — kolejność akceptacji
+
+Następujące elementy są planowane i nie są częścią zachowania gałęzi:
+
+1. **Współbieżność i odporność na ponowienia** — testy wyścigów na PostgreSQL 17, semantyka anulowania i retry.
+
+   Anulowanie i ponowienia są już obsługiwane; przed wdrożeniem potwierdź je na docelowym PostgreSQL.
+2. **Rzeczywiste pojemności i jednostki usług** — faktyczna flota, magazyny i lokalizacje wydania zamiast prostego licznika `resource_id`.
+3. **Transport** — trasy, progi pojazdów, terminy kursów i zlecenia dla kierowców.
+4. **Catering** — menu, pory posiłków, diety i punkty dostaw.
+5. **Ceny i rozliczenia** — reguły cenowe, uzgodnienie sald, rozszerzony audyt.
+6. **Migracja produkcyjna** — zanonimizowany import ze starej bazy, uzgodnienie, backup i odtworzenie oraz **jedno źródło zapisu** (bez równoległych rezerwacji w MySQL i PostgreSQL dla tej samej floty).
+
+## Czego dokumentacja nie potwierdza
+
+- Brak wdrożenia produkcyjnego i zgłoszenia gotowości do wdrożenia.
+- Brak importu historycznych rezerwacji i automatycznej synchronizacji ze starą bazą MySQL.
+- Brak zarządzania pełnym cennikiem, trasami i ofertą w panelu — panel zmienia tylko dzienną pojemność.
+- Brak kolejki, powiadomień, zwrotów i integracji bankowej.

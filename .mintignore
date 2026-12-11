@@ -5,3 +5,12 @@
 # Draft content
 drafts/
 *.draft.mdx
+
+# Agent context
+.mintlify/product-brief.md
+
+/AGENTS.md
+
+# Unused starter assets
+/favicon.svg
+/logo/

@@ -1,55 +1,40 @@
-# Mintlify Starter Kit
+# Dokumentacja Slavic Adventure Booking
 
-Use the starter kit to get your docs deployed and ready to customize.
+Strona dokumentacji Mintlify dla systemu Slavic Adventure Booking: planer Drawa Kayak osadzony w WordPressie oraz platforma rezerwacyjna Kajaks.
 
-Click the green **Use this template** button at the top of this repo to copy the Mintlify starter kit. The starter kit contains examples with
+## Zawartość
 
-- Guide pages
-- Navigation
-- Customizations
-- API reference pages
-- Use of popular components
+- `docs.json` — konfiguracja strony (nazwa, kolory, nawigacja).
+- `index.mdx` — wprowadzenie i status projektu.
+- `quickstart.mdx` — lokalne uruchomienie planera z platformą Kajaks.
+- `architecture.mdx` — przepływ rezerwacji, reguły gałęzi integracyjnych i planowane prace.
 
-**[Follow the full quickstart guide](https://starter.mintlify.com/quickstart)**
+## Praca lokalna
 
-## AI-assisted writing
+Wymagany Node.js 20.17+ (sprawdzano na 24). Nie ma globalnej instalacji Mint — użyj `npx`:
 
-Set up your AI coding tool to work with Mintlify:
+```bash
+npx --yes mint@4.3.165 dev --no-open --port 3000
+npx --yes mint@4.3.165 validate
+npx --yes mint@4.3.165 broken-links --check-redirects
+```
+
+Podgląd działa pod `http://localhost:3000`. GitHub Actions uruchamia walidację i kontrolę linków dla pull requestów oraz po zmianach na `main`.
+
+## Publikacja
+
+Mintlify czyta katalog główny repozytorium `nubis-nice/docs` z gałęzi `main`. Publikacja następuje po przekazaniu zmian na tę gałąź; uruchomienie lokalnych kontroli nie publikuje strony. Nie jest potrzebny osobny workflow wdrożeniowy.
+
+## Zasady treści
+
+- Piszesz po polsku, ton produktowy: zwięźle, konkretnie, bez języka marketingowego.
+- Nie dokumentujesz danych testowych klientów, wewnętrznych endpointów ani sekretów.
+- Nie deklarujesz gotowości produkcyjnej — gałęzie integracyjne mają stan opisany w `architecture.mdx`.
+
+## Pomoc dla agentów
 
 ```bash
 npx skills add https://mintlify.com/docs
 ```
 
-This command installs Mintlify's documentation skill for your configured AI tools like Claude Code, Cursor, Windsurf, and others. The skill includes component reference, writing standards, and workflow guidance.
-
-See the guides for [Claude Code](https://www.mintlify.com/docs/guides/claude-code), [Codex](https://www.mintlify.com/docs/guides/codex), [Cursor](https://www.mintlify.com/docs/guides/cursor), and [Devin Desktop](https://www.mintlify.com/docs/guides/devin-desktop) for tool-specific setup.
-
-## Development
-
-Install the [Mintlify CLI](https://www.npmjs.com/package/mint) to preview your documentation changes locally. To install, use the following command:
-
-```
-npm i -g mint
-```
-
-Run the following command at the root of your documentation, where your `docs.json` is located:
-
-```
-mint dev
-```
-
-View your local preview at `http://localhost:3000`.
-
-## Publishing changes
-
-Install our GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app) to propagate changes from your repo to your deployment. Changes are deployed to production automatically after pushing to the default branch.
-
-## Need help?
-
-### Troubleshooting
-
-- If your dev environment isn't running: Run `mint update` to ensure you have the most recent version of the CLI.
-- If a page loads as a 404: Make sure you are running in a folder with a valid `docs.json`.
-
-### Resources
-- [Mintlify documentation](https://mintlify.com/docs)
+Ta komenda instaluje skill Mintlify dla skonfigurowanych narzędzi AI. Bieżące wytyczne Mintlify pobierzesz przez `npx mint@latest instructions`.

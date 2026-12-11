@@ -1,47 +1,137 @@
 ---
-title: "Quickstart"
-description: "Begin with a guide on the fastest path to a successful outcome"
+title: "Szybki start"
+description: "Uruchomienie planera Drawa Kayak razem z platformą rezerwacyjną Kajaks na gałęziach integracyjnych."
+keywords: ["Drawa Kayak", "Kajaks", "uruchomienie lokalne"]
 ---
 
-Describe how someone begins using your product. What is the first thing they need to do? Are there any prerequisites?
+Ten przewodnik opisuje lokalne uruchomienie połączonego systemu: planera osadzonego w WordPressie, platformy Kajaks z panelem organizatora i formularzem gościa oraz tej dokumentacji.
 
-A quickstart should take someone from zero to using your product. They'll get a quick win and a sense of what they can accomplish.
+## Wymagania
 
-## Prerequisites
+- Node.js 24 LTS. W środowisku deweloperskim wygodnie jest przez NVM: `nvm install 24`.
+- Git z dostępem do prywatnych repozytoriów `nubis-nice`.
+- Trzy repozytoria w czterech katalogach roboczych.
 
-Before you begin, you must have:
+## Repozytoria i gałęzie
 
-- Requirement one (for example, Node.js 18+, a free account, an API key)
-- Requirement two (for example, a compatible device, a compatible browser, a compatible operating system)
+| Katalog | Repozytorium | Gałąź | Rola |
+|---|---|---|---|
+| `drawa-kayak` | `nubis-nice/drawa-kayak` | `main` | Planer demonstracyjny i wtyczka WordPress |
+| `drawa-kayak-booking` | `nubis-nice/drawa-kayak` | `feat/kajaks-typescript-booking` (`fc277923`) | Planer z adapterem Kajaks |
+| `kajaks_v2` | `nubis-nice/kajaks_v2` | `feat/typescript-organizer-platform` (`2afa355`) | Platforma: katalog `platform/` to API, panel i portal gościa |
+| `docs` | `nubis-nice/docs` | `main` | Ta dokumentacja |
 
-## Get started
+Z jednego katalogu roboczego wykonaj:
 
-<Steps>
-  <Step title="Install">
-    Describe how to install your product or sign up.
+```bash
+git clone https://github.com/nubis-nice/drawa-kayak.git
+git clone --branch feat/kajaks-typescript-booking https://github.com/nubis-nice/drawa-kayak.git drawa-kayak-booking
+git -C drawa-kayak-booking checkout --detach fc2779236d23ed8dae97160cf36ad00adee55fbf
+git clone --branch feat/typescript-organizer-platform https://github.com/nubis-nice/kajaks_v2.git
+git -C kajaks_v2 checkout --detach 2afa3550ef46f08d2477917d8f82ffcdb1dab4b8
+git clone https://github.com/nubis-nice/docs.git
+```
 
-    ```bash inline
-    npm install your-package
-    ```
-  </Step>
-  <Step title="Configure">
-    Describe any setup or configuration needed before first use.
+Zainstaluj zależności w każdym pakiecie przez `npm ci`. Lockfile ustala dokładne wersje.
 
-    ```bash inline
-    your-cli init
-    ```
-  </Step>
-  <Step title="Run it">
-    Show the first thing a user does to see it working.
+```bash
+for pkg in drawa-kayak/frontend drawa-kayak-booking/frontend kajaks_v2/platform; do
+  (cd "$pkg" && npm ci)
+done
+```
 
-    ```bash inline
-    your-cli start
-    ```
-  </Step>
-</Steps>
+## Platforma Kajaks
 
-<Check>
-  Give people a way to get help. This could be a link to a support page, a chat with a customer support agent, or a forum for your product.
+Backend i portal działają z katalogu `kajaks_v2/platform`. Wersja demonstracyjna używa wbudowanej bazy PGlite w izolowanym katalogu `.data/kajaks` — nie wymaga PostgreSQL ani kont produkcyjnych.
 
-  Example: Need help? Reach out to us at [support@yourcompany.com](mailto:support@yourcompany.com).
-</Check>
+Ustaw własne `DEMO_PASSWORD` (minimum 15 znaków) i uruchom platformę:
+
+```bash
+cd kajaks_v2/platform
+export DEMO_PASSWORD="$(openssl rand -hex 24)"
+env -u DATABASE_URL NODE_ENV=development DEMO_MODE=true \
+  EMBEDDED_DB_PATH=.data/kajaks APP_ORIGIN=http://localhost:5174 \
+  BOOKING_ORIGINS=http://localhost:5173 HOST=127.0.0.1 PORT=3100 \
+  npm run dev
+```
+
+Znaczenie zmiennych:
+
+- `DEMO_MODE=true` i `EMBEDDED_DB_PATH` — dane demonstracyjne w PGlite, bez `DATABASE_URL`.
+- `APP_ORIGIN=http://localhost:5174` — dokładny origin portalu i panelu.
+- `BOOKING_ORIGINS=http://localhost:5173` — dokładny origin planera; serwer obsługuje listę originów, nie wildcard.
+- `PORT=3100`, `HOST=127.0.0.1` — API; Vite na porcie 5174 proxyfikuje `/api` do 3100.
+
+Ten wariant uruchomienia zakłada czysty checkout bez lokalnego pliku `.env` — platforma wczytuje go automatycznie, gdy istnieje.
+
+Zachowaj `DEMO_PASSWORD` między restartami, jeśli chcesz zachować dostęp do konta organizatora (`organizator@example.test`).
+
+Otwórz w przeglądarce `http://localhost:5174` — panel organizatora, a `http://localhost:5174/guest` — formularz klienta. Używaj `localhost`, nie `127.0.0.1`, bo origin musi zgadzać się z `APP_ORIGIN`.
+
+## Planer Drawa Kayak
+
+Planer to frontend Vite na porcie 5173. Bez zmiennych `VITE_*` działa w trybie demonstracyjnym, bez API.
+
+Połączony tryb wymaga adresów ustalanych **przy kompilacji** — ustaw je przed `npm run dev`:
+
+```bash
+cd drawa-kayak-booking
+VITE_BOOKING_API_URL=http://localhost:5174/api/v1/public \
+VITE_BOOKING_PORTAL_URL=http://localhost:5174 \
+npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
+
+Otwórz `http://localhost:5173`. Zmienne `VITE_*` są publiczne — nigdy nie umieszczaj w nich haseł ani tokenów. Zmiana adresu API wymaga ponownego uruchomienia dev servera, a w WordPressie — nowego buildu i ZIP-a wtyczki.
+
+Demo bez API uruchomisz z gałęzi `main`:
+
+```bash
+cd drawa-kayak
+npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
+
+## Testy
+
+W `kajaks_v2/platform` testy domeny i API uruchamiasz bez bazy PostgreSQL — scenariusze bazodanowe używają odizolowanych instancji PGlite:
+
+```bash
+env -u DATABASE_URL -u TEST_DATABASE_URL -u DATABASE_DRIVER npm test
+```
+
+Dwa testy współbieżności — wyścig o ostatni kajak i równoległe ponowienia z tym samym kluczem — wymagają **osobnej bazy testowej PostgreSQL**; CI korzysta z wersji 17. Użytkownik testowy musi móc tworzyć schematy. Bez `TEST_DATABASE_URL` scenariusze są pomijane:
+
+```bash
+TEST_DATABASE_URL='postgresql://test_user:HASLO@localhost:5432/kajaks_test' npm test
+```
+
+Testy przeglądarkowe Playwright same startują API i Vite na portach 3100 i 5174 na osobnej bazie `.data/e2e`, więc przed nimi **zatrzymaj lokalne podglądy** na tych portach:
+
+```bash
+npx playwright install chromium   # raz, przed pierwszym przebiegiem
+env -u DATABASE_URL -u TEST_DATABASE_URL npm run test:e2e
+```
+
+W `drawa-kayak` przydatne są:
+
+```bash
+npm --prefix frontend run typecheck
+python3 -m unittest discover -s gis/tools -v
+```
+
+## Dokumentacja
+
+W katalogu `docs` lokalny podgląd, walidacja i kontrola odnośników uruchamiasz przez Mint CLI bez instalacji globalnej:
+
+```bash
+cd docs
+npx --yes mint@4.3.165 dev --no-open --port 3000
+npx --yes mint@4.3.165 validate
+npx --yes mint@4.3.165 broken-links --check-redirects
+```
+
+## Ograniczenia i zastrzeżenia
+
+- **Map-access:** wtyczka WordPress udostępnia endpoint `drawa-kayak/v1/map-access` z lokalnymi ograniczeniami odcinków rzeki. Planer sprawdza te reguły przed zapytaniem do Kajaks, ale backend nie oblicza geometrii mapy — zatwierdzone trasy i aktualną ofertę trzeba ustalić przed produkcją.
+- **Dane demonstracyjne:** seed platformy i dane GIS to przykłady, nie zweryfikowana oferta wypożyczalni ani warunki na rzece.
+- **Brak płatności:** zapis rezerwacji nie pobiera pieniędzy i nie wysyła e-maili; wpłaty to ręczna ewidencja w panelu.
+- **Rewizja dokumentacji:** blueprint przypina zdalną rewizję repozytorium `docs`. Po zatwierdzeniu zmian w repozytorium zaktualizuj przypięty commit w `environment.yaml` i ponownie zbuduj snapshot.
